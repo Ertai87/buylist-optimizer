@@ -33,13 +33,13 @@ function createTag(cardData) {
         }
     }
 
-    if (cardData.promo) {
+    if (cardData.promo && cardData.promo.toLowerCase() != "true") { // Need a way to set "promos" below but no value here
         tagPieces.push(cardData.promo);
     }
 
     tagPieces.push(`${setName}`);
 
-    if (cardData.promo) {
+    if (cardData.promo && !cardData.variant) { // Do not set for "Dark Frame" promos
         tagPieces.push("promos");
     }
 
@@ -68,7 +68,13 @@ async function fetch(cardData) {
     await waitForRequestSlot();
     let response = await axios.get(url, { headers: {
         'cookie': `cart=${tokenData.token}`,
-    } });
+    } })
+    .catch((error) => {
+        if (error.response && error.response.status === 404) {
+            console.log(url);
+        }
+        throw error;
+    });
     let $ = cheerio.load(response.data)
     let price = parseFloat($(".f2f-featured-variant")
         .first()
