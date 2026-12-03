@@ -50,16 +50,15 @@ csvtojson()
 
     rows = rows.map((row) => ({
       ...row,
-      set_name: row.set_name.toLowerCase().replace(/[^a-z0-9 ]/gi, ""),
       set_code: setCodeMapping[row.set_name.toLowerCase().replace(/[^a-z0-9 ]/gi, "")] || null,
     }));
 
-    const noSetCodeRows = rows.filter((row) => !row.set_code);
+    const noSetCodeRows = rows.filter((row) => !row.set_code).filter((val, idx, self) => self.indexOf(val) === idx);
     if (noSetCodeRows.length > 0) {
-      console.error(
-        "The following sets do not have set codes defined in constants.js. Please add them to the setCodeMapping object:\n",
-        noSetCodeRows.map((row) => row.set_name).join("\n")
-      );
+      console.error("The following sets do not have set codes defined in constants.js. Please add them to the setCodeMapping object:")
+      noSetCodeRows.forEach((row) => {
+        console.error(`- ${row.set_name}`);
+      });
       process.exit(1);
     }
 
@@ -87,7 +86,6 @@ csvtojson()
     })
   })
   .catch((error) => {
-    console.error("Error reading CSV file:", error.message);
+    console.error("Error processing buylist:", error.message);
     process.exit(1);
   });
-

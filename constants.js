@@ -1,12 +1,11 @@
 const setCodeMapping = {
     "aetherdrift": "DFT",
     "aether revolt": "AER",
-    "alara reive": "ALA",
     "alliances": "ALL",
     "amonkhet": "AKH",
     "apocalypse": "APC",
     "avacyn restored": "AVR",
-    "bloomburrst": "BLB",
+    "bloomburrow": "BLB",
     "champions of kamigawa": "COK",
     "conflux": "CON",
     "core set 2019": "M19",
@@ -38,6 +37,7 @@ const setCodeMapping = {
     "magic 2013": "M13",
     "magic 2014": "M14",
     "magic 2015": "M15",
+    "magic 2020": "M20",
     "march of the machine": "MOM",
     "march of the machine the aftermath": "MAT",
     "mercadian masques": "MMQ",
@@ -46,6 +46,7 @@ const setCodeMapping = {
     "mirrodin besieged": "MBS",
     "modern horizons": "MH1",
     "modern horizons 2": "MH2",
+    "modern horizons 3": "MH3",
     "modern masters": "MMA",
     "modern masters 2015": "MM2",
     "modern masters 2017": "MM3",
@@ -85,8 +86,7 @@ const setCodeMapping = {
     "weatherlight": "WTH",
     "worldwake": "WWK",
     "zendikar": "ZEN",
-    "zendikar expeditions": "ZNE",
-    "zendikar rising": "ZNR",
+    "zendikar resurgent": "ZNR",
 }
 
 module.exports = { setCodeMapping };

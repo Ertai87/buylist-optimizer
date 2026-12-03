@@ -1,97 +1,31 @@
 const axios = require("axios");
-const cheerio = require("cheerio");
-
-let tokenData = null;
-let requestQueue = Promise.resolve();
-
-function waitForRequestSlot() {
-    requestQueue = requestQueue.then(() => new Promise((resolve) => setTimeout(resolve, 2000)));
-    return requestQueue;
-}
-
-function createTag(cardData) {
-    let tagPieces = [cardData.card_name];
-
-    let setName = cardData.set_name;
-    if (cardData.list) {
-        tagPieces.push(cardData.set_code);
-        setName = "the list";
-    }
-
-    let cardNumber = cardData.card_number;
-    if (cardData.promo?.toLowerCase() == "promo pack") {
-        cardNumber += "p";
-    } else if (cardData.promo?.toLowerCase() == "prerelease") {
-        cardNumber += "s";
-    }
-    tagPieces.push(`${cardNumber}`);
-
-    if (cardData.variant) {
-        tagPieces.push(cardData.variant);
-        if (cardData.extended_art_modifier) {
-            tagPieces.push(cardData.extended_art_modifier);
-        }
-    }
-
-    if (cardData.promo && cardData.promo.toLowerCase() != "true") { // Need a way to set "promos" below but no value here
-        tagPieces.push(cardData.promo);
-    }
-
-    tagPieces.push(`${setName}`);
-
-    if (cardData.promo && !cardData.variant) { // Do not set for "Dark Frame" promos
-        tagPieces.push("promos");
-    }
-
-    if (cardData.foil) {
-        tagPieces.push(cardData.foil);
-    } else {
-        tagPieces.push("non foil");
-    }
-
-    return tagPieces.join(" ").replace(/[^a-z0-9 ]/gi, "").replaceAll(" ", "-");
-}
 
 async function fetch(cardData) {
-    if (!tokenData) {
-        await waitForRequestSlot();
-        let tokenResponse = await axios.post("https://facetofacegames.com/cart/update.js", {
-            attributes: {
-                site: "sell"
-            }
-        })
-        tokenData = tokenResponse.data;
-    }
+    const encodedCardName = encodeURIComponent(encodeURIComponent(cardData.card_name)); // Double encode the card name for the URL, required by the endpoint
+    const url = `https://facetofacegames.com/apps/prod-indexer/buy/search/keyword/${encodedCardName}/pageSize/24/page/1/publishedF2FSell/1`;
 
-    const cardTag = createTag(cardData);
-    const url = `https://facetofacegames.com/products/${cardTag}`;
-    await waitForRequestSlot();
-    let response = await axios.get(url, { headers: {
-        'cookie': `cart=${tokenData.token}`,
-    } })
-    .catch((error) => {
-        if (error.response && error.response.status === 404) {
-            console.log(url);
-        }
-        throw error;
-    });
-    let $ = cheerio.load(response.data)
-    let price = parseFloat($(".f2f-featured-variant")
-        .first()
-        .find(".price__regular")
-        .first()
-        .find(".price-item")
-        .first()
-        .text()
-        .trim()
-        .substring(1)
+    let response = await axios.get(url)
+    let responseData = response.data.hits?.hits?.map(item => item["_source"]) || [];
+
+    let matchingItem = responseData?.find(item => 
+        item["General_Card_Name"].toLowerCase() == cardData.card_name.toLowerCase()
+        && (item["Set"].toLowerCase() == cardData.set_name.toLowerCase() 
+            || (cardData.promo && item["Set"].toLowerCase().startsWith(cardData.set_name.toLowerCase())))
+        && item["Finish"].toLowerCase() == (cardData.foil ? cardData.foil : "Non-Foil").toLowerCase()
+        && (item["Collector Number"] == parseInt(cardData.card_number) 
+            || (cardData.promo && typeof item["Collector Number"] === "string" && item["Collector Number"].startsWith(cardData.card_number)))
+        && item["General_Alternate_Art_Qualifier"]?.[0]?.toLowerCase() == (cardData.variant ? cardData.variant : "Default Art").toLowerCase()
+        && item["publishedF2FSell"] == 1
     );
 
-    if (!price) price = 0;
+    if (matchingItem) {
+        return matchingItem.variants[0].sellPrice;
+    }
 
-    return price;
+    console.error(`No matching item found for ${cardData.card_name} in set ${cardData.set_name} at Face to Face Games.`);
+    return 0;
 }
 
-module.exports = {
+module.exports =  {
     fetch
 };
